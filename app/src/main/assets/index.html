@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>NPV Tunnel - VLESS</title>
+<style>
+  :root {
+    --bg: #08120e;
+    --card: #102019;
+    --border: #284b3c;
+    --accent: #38d39f;
+    --text: #eaf5ef;
+    --muted: #8aa899;
+    --danger: #ff5c72;
+  }
+  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); padding: 14px; }
+  header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  header h1 { margin: 0; font-size: 18px; letter-spacing: 0.5px; color: var(--accent); }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 12px; }
+  label { display: block; font-size: 11px; color: var(--muted); margin-top: 8px; margin-bottom: 4px; }
+  input, select, textarea {
+    width: 100%; background: #0a1712; color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px; font-size: 14px; outline: none;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  .btn {
+    width: 100%; padding: 12px; border: none; border-radius: 10px; font-weight: 600;
+    font-size: 14px; cursor: pointer; margin-top: 10px;
+  }
+  .btn-primary { background: var(--accent); color: #052016; }
+  .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .row { display: flex; gap: 8px; }
+  .row > div { flex: 1; }
+  .toggle-row { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; }
+  .status { font-size: 12px; padding: 4px 10px; border-radius: 20px; background: #142a21; color: var(--muted); }
+  .status.connected { background: rgba(56,211,159,0.2); color: var(--accent); }
+  .hidden { display: none; }
+  .cfg-item { display: flex; justify-content: space-between; align-items: center; padding: 10px; background: #0c1914; border: 1px solid var(--border); border-radius: 10px; margin-top: 8px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>NPV TUNNEL • VLESS</h1>
+  <span id="vpnStatus" class="status">Disconnected</span>
+</header>
+
+<div id="listView">
+  <button class="btn btn-primary" onclick="openEditor()">+ Add VLESS Config</button>
+  <button class="btn btn-outline" onclick="importClipboard()">Paste vless:// Link</button>
+  <div id="savedList" style="margin-top: 12px;"></div>
+</div>
+
+<div id="editorView" class="hidden">
+  <div class="card">
+    <label>Protocol</label>
+    <select id="protocol" disabled><option value="vless">VLESS</option></select>
+
+    <label>Remarks</label>
+    <input id="remarks" placeholder="My VLESS Server" />
+
+    <div class="row">
+      <div style="flex:2">
+        <label>Address</label>
+        <input id="address" placeholder="example.com" />
+      </div>
+      <div style="flex:1">
+        <label>Port</label>
+        <input id="port" type="number" value="443" />
+      </div>
+    </div>
+
+    <label>UUID</label>
+    <input id="uuid" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" />
+
+    <div class="row">
+      <div>
+        <label>Encryption</label>
+        <input id="encryption" value="none" />
+      </div>
+      <div>
+        <label>Flow</label>
+        <select id="flow">
+          <option value="">None</option>
+          <option value="xtls-rprx-vision">xtls-rprx-vision</option>
+          <option value="xtls-rprx-vision-udp443">xtls-rprx-vision-udp443</option>
+        </select>
+      </div>
+    </div>
+
+    <label>Transport</label>
+    <select id="transport" onchange="toggleTransportFields()">
+      <option value="ws">ws</option>
+      <option value="tcp">tcp</option>
+      <option value="grpc">grpc</option>
+      <option value="httpupgrade">httpupgrade</option>
+      <option value="xhttp">xhttp</option>
+    </select>
+
+    <div id="wsFields">
+      <label>Host (e.g. google.com)</label>
+      <input id="host" placeholder="example.com" />
+      <label>Path</label>
+      <input id="path" placeholder="/vless" />
+    </div>
+
+    <label>FinalMask (JSON)</label>
+    <textarea id="finalMask" rows="2" placeholder="Optional JSON"></textarea>
+
+    <label>Security</label>
+    <select id="security">
+      <option value="tls">tls</option>
+      <option value="reality">reality</option>
+      <option value="none">none</option>
+    </select>
+
+    <label>SNI</label>
+    <input id="sni" placeholder="example.com" />
+
+    <div class="row">
+      <div>
+        <label>Fingerprint</label>
+        <select id="fp">
+          <option value="">None</option>
+          <option value="chrome">chrome</option>
+          <option value="firefox">firefox</option>
+          <option value="safari">safari</option>
+          <option value="android">android</option>
+          <option value="random">random</option>
+        </select>
+      </div>
+      <div>
+        <label>ALPN</label>
+        <select id="alpn">
+          <option value="">None</option>
+          <option value="h2,http/1.1">h2,http/1.1</option>
+          <option value="h2">h2</option>
+          <option value="http/1.1">http/1.1</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="toggle-row">
+      <span style="font-size:13px;">Allow Insecure</span>
+      <input id="allowInsecure" type="checkbox" style="width:auto;" />
+    </div>
+
+    <label>Pinned Cert SHA-256</label>
+    <input id="pinnedCert" placeholder="Optional" />
+
+    <label>Verify Cert By Name</label>
+    <input id="verifyCertName" placeholder="Optional" />
+
+    <button class="btn btn-primary" onclick="saveConfig()">Save Config</button>
+    <button class="btn btn-outline" onclick="closeEditor()">Cancel</button>
+  </div>
+</div>
+
+<script>
+  let configs = JSON.parse(localStorage.getItem('npv_vless_configs') || '[]');
+  let activeConnected = false;
+
+  function renderList() {
+    const el = document.getElementById('savedList');
+    if (!configs.length) {
+      el.innerHTML = '<div class="card" style="color:var(--muted);text-align:center;">No configs saved yet.</div>';
+      return;
+    }
+    el.innerHTML = configs.map((c, i) => `
+      <div class="cfg-item">
+        <div>
+          <div style="font-weight:600;font-size:14px;">${c.remarks || c.address}</div>
+          <div style="font-size:11px;color:var(--muted);">${c.address}:${c.port} • ${c.transport} / ${c.security}</div>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button class="btn btn-primary" style="margin:0;padding:6px 10px;width:auto;" onclick="connectConfig(${i})">Connect</button>
+          <button class="btn btn-danger" style="margin:0;padding:6px 10px;width:auto;" onclick="deleteConfig(${i})">✕</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function openEditor() {
+    document.getElementById('listView').classList.add('hidden');
+    document.getElementById('editorView').classList.remove('hidden');
+  }
+  function closeEditor() {
+    document.getElementById('editorView').classList.add('hidden');
+    document.getElementById('listView').classList.remove('hidden');
+  }
+  function toggleTransportFields() {
+    const t = document.getElementById('transport').value;
+    document.getElementById('wsFields').style.display = (t === 'tcp') ? 'none' : 'block';
+  }
+
+  function saveConfig() {
+    const cfg = {
+      remarks: document.getElementById('remarks').value,
+      address: document.getElementById('address').value.trim(),
+      port: parseInt(document.getElementById('port').value || '443', 10),
+      uuid: document.getElementById('uuid').value.trim(),
+      encryption: document.getElementById('encryption').value || 'none',
+      flow: document.getElementById('flow').value,
+      transport: document.getElementById('transport').value,
+      host: document.getElementById('host').value.trim(),
+      path: document.getElementById('path').value.trim(),
+      finalMask: document.getElementById('finalMask').value.trim(),
+      security: document.getElementById('security').value,
+      sni: document.getElementById('sni').value.trim(),
+      fp: document.getElementById('fp').value,
+      alpn: document.getElementById('alpn').value,
+      allowInsecure: document.getElementById('allowInsecure').checked,
+      pinnedCert: document.getElementById('pinnedCert').value.trim(),
+      verifyCertName: document.getElementById('verifyCertName').value.trim()
+    };
+    if (!cfg.address || !cfg.uuid) { alert('Address and UUID are required'); return; }
+    configs.push(cfg);
+    localStorage.setItem('npv_vless_configs', JSON.stringify(configs));
+    closeEditor();
+    renderList();
+  }
+
+  function deleteConfig(i) {
+    configs.splice(i, 1);
+    localStorage.setItem('npv_vless_configs', JSON.stringify(configs));
+    renderList();
+  }
+
+  function buildXrayJson(c) {
+    return JSON.stringify({
+      log: { loglevel: "warning" },
+      inbounds: [{ port: 10808, listen: "127.0.0.1", protocol: "socks", settings: { udp: true } }],
+      outbounds: [{
+        protocol: "vless",
+        settings: {
+          vnext: [{
+            address: c.address,
+            port: c.port,
+            users: [{ id: c.uuid, encryption: c.encryption || "none", flow: c.flow || undefined }]
+          }]
+        },
+        streamSettings: {
+          network: c.transport,
+          security: c.security,
+          tlsSettings: c.security === "tls" ? {
+            serverName: c.sni || c.host || c.address,
+            allowInsecure: !!c.allowInsecure,
+            fingerprint: c.fp || undefined,
+            alpn: c.alpn ? c.alpn.split(',') : undefined
+          } : undefined,
+          wsSettings: c.transport === "ws" ? {
+            path: c.path || "/",
+            headers: c.host ? { Host: c.host } : {}
+          } : undefined
+        }
+      }]
+    });
+  }
+
+  function connectConfig(i) {
+    const json = buildXrayJson(configs[i]);
+    const statusEl = document.getElementById('vpnStatus');
+    if (window.AndroidVPN) {
+      if (activeConnected) {
+        window.AndroidVPN.disconnect();
+        activeConnected = false;
+        statusEl.textContent = 'Disconnected';
+        statusEl.classList.remove('connected');
+      } else {
+        window.AndroidVPN.connect(json);
+        activeConnected = true;
+        statusEl.textContent = 'Connected';
+        statusEl.classList.add('connected');
+      }
+    } else {
+      alert('Generated Xray JSON (ready for Android):\n\n' + json.slice(0, 260) + '...');
+    }
+  }
+
+  async function importClipboard() {
+    try {
+      const txt = prompt('Paste vless:// URI:');
+      if (!txt || !txt.startsWith('vless://')) return;
+      const u = new URL(txt);
+      const params = u.searchParams;
+      configs.push({
+        remarks: decodeURIComponent(u.hash.slice(1) || u.hostname),
+        address: u.hostname,
+        port: parseInt(u.port || '443', 10),
+        uuid: u.username,
+        encryption: params.get('encryption') || 'none',
+        flow: params.get('flow') || '',
+        transport: params.get('type') || 'ws',
+        host: params.get('host') || '',
+        path: params.get('path') || '/',
+        security: params.get('security') || 'tls',
+        sni: params.get('sni') || '',
+        fp: params.get('fp') || '',
+        alpn: params.get('alpn') || '',
+        allowInsecure: params.get('allowInsecure') === '1'
+      });
+      localStorage.setItem('npv_vless_configs', JSON.stringify(configs));
+      renderList();
+    } catch (e) {
+      alert('Invalid vless:// link');
+    }
+  }
+
+  renderList();
+</script>
+</body>
+</html>
