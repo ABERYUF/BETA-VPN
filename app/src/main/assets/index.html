@@ -1,315 +1,520 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>NPV Tunnel - VLESS</title>
-<style>
-  :root {
-    --bg: #08120e;
-    --card: #102019;
-    --border: #284b3c;
-    --accent: #38d39f;
-    --text: #eaf5ef;
-    --muted: #8aa899;
-    --danger: #ff5c72;
-  }
-  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-  body { margin: 0; background: var(--bg); color: var(--text); padding: 14px; }
-  header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
-  header h1 { margin: 0; font-size: 18px; letter-spacing: 0.5px; color: var(--accent); }
-  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 12px; }
-  label { display: block; font-size: 11px; color: var(--muted); margin-top: 8px; margin-bottom: 4px; }
-  input, select, textarea {
-    width: 100%; background: #0a1712; color: var(--text); border: 1px solid var(--border);
-    border-radius: 8px; padding: 10px; font-size: 14px; outline: none;
-  }
-  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
-  .btn {
-    width: 100%; padding: 12px; border: none; border-radius: 10px; font-weight: 600;
-    font-size: 14px; cursor: pointer; margin-top: 10px;
-  }
-  .btn-primary { background: var(--accent); color: #052016; }
-  .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
-  .btn-danger { background: var(--danger); color: #fff; }
-  .row { display: flex; gap: 8px; }
-  .row > div { flex: 1; }
-  .toggle-row { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; }
-  .status { font-size: 12px; padding: 4px 10px; border-radius: 20px; background: #142a21; color: var(--muted); }
-  .status.connected { background: rgba(56,211,159,0.2); color: var(--accent); }
-  .hidden { display: none; }
-  .cfg-item { display: flex; justify-content: space-between; align-items: center; padding: 10px; background: #0c1914; border: 1px solid var(--border); border-radius: 10px; margin-top: 8px; }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BETA VPN</title>
+  <style>
+    :root {
+      --bg-top: #071914;
+      --bg-bottom: #0d2b22;
+      --card: rgba(255, 255, 255, 0.06);
+      --card-border: rgba(255, 215, 130, 0.22);
+      --gold: #f5c85b;
+      --red: #d92b3a;
+      --red-glow: rgba(217, 43, 58, 0.45);
+      --green: #16a34a;
+      --green-glow: rgba(22, 163, 74, 0.5);
+      --text: #f8fafc;
+      --muted: #9eb7ac;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #123b2e 0%, var(--bg-top) 55%, #04100d 100%);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 18px 28px;
+      position: relative;
+    }
+
+    /* Subtle falling snow */
+    .snow {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+    .flake {
+      position: absolute;
+      top: -12px;
+      color: rgba(255, 255, 255, 0.55);
+      font-size: 12px;
+      animation: fall linear infinite;
+    }
+    @keyframes fall {
+      to {
+        transform: translateY(105vh) rotate(360deg);
+      }
+    }
+
+    .container {
+      width: 100%;
+      max-width: 420px;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      gap: 18px;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 2px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--red), #9b1c26);
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+      box-shadow: 0 4px 14px var(--red-glow);
+      border: 1px solid rgba(255, 215, 130, 0.45);
+    }
+    .brand h1 {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+    }
+    .brand p {
+      font-size: 11px;
+      color: var(--gold);
+      font-weight: 600;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+    }
+    .pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(245, 200, 91, 0.12);
+      border: 1px solid rgba(245, 200, 91, 0.35);
+      color: var(--gold);
+    }
+
+    /* Big Circle Power Button */
+    .power-stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 18px 0 10px;
+      gap: 16px;
+    }
+
+    .power-ring {
+      position: relative;
+      width: 210px;
+      height: 210px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: conic-gradient(from 0deg, var(--red), var(--gold), var(--green), var(--gold), var(--red));
+      padding: 5px;
+      box-shadow: 0 0 38px var(--red-glow);
+      transition: box-shadow 0.35s ease, transform 0.2s ease;
+    }
+
+    .power-ring.connected {
+      box-shadow: 0 0 46px var(--green-glow);
+      animation: spinSlow 6s linear infinite;
+    }
+
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .power-btn {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.12);
+      background: radial-gradient(circle at 35% 30%, #c82333 0%, #7d111b 75%, #4a0a10 100%);
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      outline: none;
+      transition: transform 0.15s ease, background 0.35s ease;
+    }
+
+    .power-ring.connected .power-btn {
+      background: radial-gradient(circle at 35% 30%, #22c55e 0%, #15803d 70%, #0b4a22 100%);
+      animation: counterSpin 6s linear infinite;
+    }
+
+    @keyframes counterSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(-360deg); }
+    }
+
+    .power-btn:active {
+      transform: scale(0.95);
+    }
+
+    .power-svg {
+      width: 68px;
+      height: 68px;
+      stroke: #fff;
+      fill: none;
+      stroke-width: 2.5;
+      stroke-linecap: round;
+      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.4));
+    }
+
+    .power-label {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+
+    .status-text {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: 0.3px;
+    }
+    .status-text.connected {
+      color: #4ade80;
+    }
+
+    /* Active Config Card */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 15px 16px;
+      backdrop-filter: blur(10px);
+    }
+    .card-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--gold);
+      text-transform: uppercase;
+      letter-spacing: 0.9px;
+      margin-bottom: 6px;
+    }
+    .config-name {
+      font-size: 15px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .config-meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Buttons */
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .btn {
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 14px;
+      padding: 13px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #fff;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.08);
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #d92b3a, #a61c28);
+      border-color: rgba(245, 200, 91, 0.45);
+    }
+    .btn:active {
+      opacity: 0.85;
+    }
+
+    /* Modal for Paste Config */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 20;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal {
+      width: 100%;
+      max-width: 390px;
+      background: #0d261e;
+      border: 1px solid var(--gold);
+      border-radius: 20px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .modal h2 {
+      font-size: 16px;
+      color: var(--gold);
+    }
+    .modal textarea {
+      width: 100%;
+      height: 110px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(0, 0, 0, 0.35);
+      color: #fff;
+      padding: 10px 12px;
+      font-size: 13px;
+      resize: none;
+      outline: none;
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #111827;
+      border: 1px solid var(--gold);
+      color: #fff;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      display: none;
+      z-index: 30;
+      white-space: nowrap;
+    }
+    .toast.show {
+      display: block;
+    }
+  </style>
 </head>
 <body>
+  <div class="snow" id="snow"></div>
 
-<header>
-  <h1>NPV TUNNEL • VLESS</h1>
-  <span id="vpnStatus" class="status">Disconnected</span>
-</header>
-
-<div id="listView">
-  <button class="btn btn-primary" onclick="openEditor()">+ Add VLESS Config</button>
-  <button class="btn btn-outline" onclick="importClipboard()">Paste vless:// Link</button>
-  <div id="savedList" style="margin-top: 12px;"></div>
-</div>
-
-<div id="editorView" class="hidden">
-  <div class="card">
-    <label>Protocol</label>
-    <select id="protocol" disabled><option value="vless">VLESS</option></select>
-
-    <label>Remarks</label>
-    <input id="remarks" placeholder="My VLESS Server" />
-
-    <div class="row">
-      <div style="flex:2">
-        <label>Address</label>
-        <input id="address" placeholder="example.com" />
-      </div>
-      <div style="flex:1">
-        <label>Port</label>
-        <input id="port" type="number" value="443" />
-      </div>
-    </div>
-
-    <label>UUID</label>
-    <input id="uuid" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" />
-
-    <div class="row">
-      <div>
-        <label>Encryption</label>
-        <input id="encryption" value="none" />
-      </div>
-      <div>
-        <label>Flow</label>
-        <select id="flow">
-          <option value="">None</option>
-          <option value="xtls-rprx-vision">xtls-rprx-vision</option>
-          <option value="xtls-rprx-vision-udp443">xtls-rprx-vision-udp443</option>
-        </select>
-      </div>
-    </div>
-
-    <label>Transport</label>
-    <select id="transport" onchange="toggleTransportFields()">
-      <option value="ws">ws</option>
-      <option value="tcp">tcp</option>
-      <option value="grpc">grpc</option>
-      <option value="httpupgrade">httpupgrade</option>
-      <option value="xhttp">xhttp</option>
-    </select>
-
-    <div id="wsFields">
-      <label>Host (e.g. google.com)</label>
-      <input id="host" placeholder="example.com" />
-      <label>Path</label>
-      <input id="path" placeholder="/vless" />
-    </div>
-
-    <label>FinalMask (JSON)</label>
-    <textarea id="finalMask" rows="2" placeholder="Optional JSON"></textarea>
-
-    <label>Security</label>
-    <select id="security">
-      <option value="tls">tls</option>
-      <option value="reality">reality</option>
-      <option value="none">none</option>
-    </select>
-
-    <label>SNI</label>
-    <input id="sni" placeholder="example.com" />
-
-    <div class="row">
-      <div>
-        <label>Fingerprint</label>
-        <select id="fp">
-          <option value="">None</option>
-          <option value="chrome">chrome</option>
-          <option value="firefox">firefox</option>
-          <option value="safari">safari</option>
-          <option value="android">android</option>
-          <option value="random">random</option>
-        </select>
-      </div>
-      <div>
-        <label>ALPN</label>
-        <select id="alpn">
-          <option value="">None</option>
-          <option value="h2,http/1.1">h2,http/1.1</option>
-          <option value="h2">h2</option>
-          <option value="http/1.1">http/1.1</option>
-        </select>
-      </div>
-    </div>
-
-    <div class="toggle-row">
-      <span style="font-size:13px;">Allow Insecure</span>
-      <input id="allowInsecure" type="checkbox" style="width:auto;" />
-    </div>
-
-    <label>Pinned Cert SHA-256</label>
-    <input id="pinnedCert" placeholder="Optional" />
-
-    <label>Verify Cert By Name</label>
-    <input id="verifyCertName" placeholder="Optional" />
-
-    <button class="btn btn-primary" onclick="saveConfig()">Save Config</button>
-    <button class="btn btn-outline" onclick="closeEditor()">Cancel</button>
-  </div>
-</div>
-
-<script>
-  let configs = JSON.parse(localStorage.getItem('npv_vless_configs') || '[]');
-  let activeConnected = false;
-
-  function renderList() {
-    const el = document.getElementById('savedList');
-    if (!configs.length) {
-      el.innerHTML = '<div class="card" style="color:var(--muted);text-align:center;">No configs saved yet.</div>';
-      return;
-    }
-    el.innerHTML = configs.map((c, i) => `
-      <div class="cfg-item">
+  <div class="container">
+    <div class="header">
+      <div class="brand">
+        <div class="brand-icon">🎄</div>
         <div>
-          <div style="font-weight:600;font-size:14px;">${c.remarks || c.address}</div>
-          <div style="font-size:11px;color:var(--muted);">${c.address}:${c.port} • ${c.transport} / ${c.security}</div>
-        </div>
-        <div style="display:flex;gap:6px;">
-          <button class="btn btn-primary" style="margin:0;padding:6px 10px;width:auto;" onclick="connectConfig(${i})">Connect</button>
-          <button class="btn btn-danger" style="margin:0;padding:6px 10px;width:auto;" onclick="deleteConfig(${i})">✕</button>
+          <h1>BETA VPN</h1>
+          <p>Holiday Edition</p>
         </div>
       </div>
-    `).join('');
-  }
+      <div class="pill" id="protocolPill">VLESS</div>
+    </div>
 
-  function openEditor() {
-    document.getElementById('listView').classList.add('hidden');
-    document.getElementById('editorView').classList.remove('hidden');
-  }
-  function closeEditor() {
-    document.getElementById('editorView').classList.add('hidden');
-    document.getElementById('listView').classList.remove('hidden');
-  }
-  function toggleTransportFields() {
-    const t = document.getElementById('transport').value;
-    document.getElementById('wsFields').style.display = (t === 'tcp') ? 'none' : 'block';
-  }
+    <div class="power-stage">
+      <div class="power-ring" id="powerRing">
+        <button class="power-btn" id="powerBtn" onclick="toggleVpn()" aria-label="Toggle VPN">
+          <svg class="power-svg" viewBox="0 0 24 24">
+            <path d="M12 2v8"></path>
+            <path d="M6.34 5.64a8 8 0 1 0 11.32 0"></path>
+          </svg>
+          <span class="power-label" id="powerLabel">Connect</span>
+        </button>
+      </div>
+      <div class="status-text" id="statusText">Not Connected</div>
+    </div>
 
-  function saveConfig() {
-    const cfg = {
-      remarks: document.getElementById('remarks').value,
-      address: document.getElementById('address').value.trim(),
-      port: parseInt(document.getElementById('port').value || '443', 10),
-      uuid: document.getElementById('uuid').value.trim(),
-      encryption: document.getElementById('encryption').value || 'none',
-      flow: document.getElementById('flow').value,
-      transport: document.getElementById('transport').value,
-      host: document.getElementById('host').value.trim(),
-      path: document.getElementById('path').value.trim(),
-      finalMask: document.getElementById('finalMask').value.trim(),
-      security: document.getElementById('security').value,
-      sni: document.getElementById('sni').value.trim(),
-      fp: document.getElementById('fp').value,
-      alpn: document.getElementById('alpn').value,
-      allowInsecure: document.getElementById('allowInsecure').checked,
-      pinnedCert: document.getElementById('pinnedCert').value.trim(),
-      verifyCertName: document.getElementById('verifyCertName').value.trim()
-    };
-    if (!cfg.address || !cfg.uuid) { alert('Address and UUID are required'); return; }
-    configs.push(cfg);
-    localStorage.setItem('npv_vless_configs', JSON.stringify(configs));
-    closeEditor();
-    renderList();
-  }
+    <div class="card">
+      <div class="card-title">🎁 Active Config</div>
+      <div class="config-name" id="configName">No config loaded</div>
+      <div class="config-meta" id="configMeta">Tap "Paste Config" to add a vless:// link</div>
+    </div>
 
-  function deleteConfig(i) {
-    configs.splice(i, 1);
-    localStorage.setItem('npv_vless_configs', JSON.stringify(configs));
-    renderList();
-  }
+    <div class="actions">
+      <button class="btn btn-primary" onclick="handlePasteClick()">📋 Paste Config</button>
+      <button class="btn" onclick="clearConfig()">🗑️ Clear Config</button>
+    </div>
+  </div>
 
-  function buildXrayJson(c) {
-    return JSON.stringify({
-      log: { loglevel: "warning" },
-      inbounds: [{ port: 10808, listen: "127.0.0.1", protocol: "socks", settings: { udp: true } }],
-      outbounds: [{
-        protocol: "vless",
-        settings: {
-          vnext: [{
-            address: c.address,
-            port: c.port,
-            users: [{ id: c.uuid, encryption: c.encryption || "none", flow: c.flow || undefined }]
-          }]
-        },
-        streamSettings: {
-          network: c.transport,
-          security: c.security,
-          tlsSettings: c.security === "tls" ? {
-            serverName: c.sni || c.host || c.address,
-            allowInsecure: !!c.allowInsecure,
-            fingerprint: c.fp || undefined,
-            alpn: c.alpn ? c.alpn.split(',') : undefined
-          } : undefined,
-          wsSettings: c.transport === "ws" ? {
-            path: c.path || "/",
-            headers: c.host ? { Host: c.host } : {}
-          } : undefined
-        }
-      }]
-    });
-  }
+  <!-- Fallback Paste Modal (always works in Android WebView) -->
+  <div class="modal-backdrop" id="pasteModal">
+    <div class="modal">
+      <h2>🎄 Paste VLESS Config</h2>
+      <textarea id="configInput" placeholder="Long-press here and tap Paste (vless://...)"></textarea>
+      <div class="actions">
+        <button class="btn" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="saveFromModal()">Save Config</button>
+      </div>
+    </div>
+  </div>
 
-  function connectConfig(i) {
-    const json = buildXrayJson(configs[i]);
-    const statusEl = document.getElementById('vpnStatus');
-    if (window.AndroidVPN) {
-      if (activeConnected) {
-        window.AndroidVPN.disconnect();
-        activeConnected = false;
-        statusEl.textContent = 'Disconnected';
-        statusEl.classList.remove('connected');
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = "beta_vpn_active_config";
+    let connected = false;
+    let activeConfig = localStorage.getItem(STORAGE_KEY) || "";
+
+    // Generate subtle snowflakes
+    const snow = document.getElementById("snow");
+    for (let i = 0; i < 18; i++) {
+      const f = document.createElement("div");
+      f.className = "flake";
+      f.textContent = "❄";
+      f.style.left = Math.random() * 100 + "vw";
+      f.style.fontSize = 8 + Math.random() * 10 + "px";
+      f.style.opacity = 0.25 + Math.random() * 0.45;
+      f.style.animationDuration = 7 + Math.random() * 8 + "s";
+      f.style.animationDelay = -Math.random() * 10 + "s";
+      snow.appendChild(f);
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2400);
+    }
+
+    function parseVless(uri) {
+      const clean = uri.trim();
+      if (!clean.toLowerCase().startsWith("vless://")) return null;
+      const hashIdx = clean.indexOf("#");
+      const name = hashIdx !== -1 ? decodeURIComponent(clean.slice(hashIdx + 1)) : "VLESS Server";
+      const withoutScheme = clean.slice(8).split("#")[0];
+      const hostPart = withoutScheme.split("@")[1] || "";
+      const hostPort = hostPart.split("?")[0] || "Unknown host";
+      return { name, hostPort, raw: clean };
+    }
+
+    function renderConfig() {
+      const nameEl = document.getElementById("configName");
+      const metaEl = document.getElementById("configMeta");
+      const parsed = parseVless(activeConfig);
+      if (parsed) {
+        nameEl.textContent = parsed.name;
+        metaEl.textContent = parsed.hostPort;
       } else {
-        window.AndroidVPN.connect(json);
-        activeConnected = true;
-        statusEl.textContent = 'Connected';
-        statusEl.classList.add('connected');
+        nameEl.textContent = "No config loaded";
+        metaEl.textContent = 'Tap "Paste Config" to add a vless:// link';
       }
-    } else {
-      alert('Generated Xray JSON (ready for Android):\n\n' + json.slice(0, 260) + '...');
     }
-  }
 
-  async function importClipboard() {
-    try {
-      const txt = prompt('Paste vless:// URI:');
-      if (!txt || !txt.startsWith('vless://')) return;
-      const u = new URL(txt);
-      const params = u.searchParams;
-      configs.push({
-        remarks: decodeURIComponent(u.hash.slice(1) || u.hostname),
-        address: u.hostname,
-        port: parseInt(u.port || '443', 10),
-        uuid: u.username,
-        encryption: params.get('encryption') || 'none',
-        flow: params.get('flow') || '',
-        transport: params.get('type') || 'ws',
-        host: params.get('host') || '',
-        path: params.get('path') || '/',
-        security: params.get('security') || 'tls',
-        sni: params.get('sni') || '',
-        fp: params.get('fp') || '',
-        alpn: params.get('alpn') || '',
-        allowInsecure: params.get('allowInsecure') === '1'
-      });
-      localStorage.setItem('npv_vless_configs', JSON.stringify(configs));
-      renderList();
-    } catch (e) {
-      alert('Invalid vless:// link');
+    function applyConfig(text) {
+      const parsed = parseVless(text);
+      if (!parsed) {
+        showToast("Invalid link — must start with vless://");
+        return false;
+      }
+      activeConfig = parsed.raw;
+      localStorage.setItem(STORAGE_KEY, activeConfig);
+      renderConfig();
+      showToast("Config saved!");
+      return true;
     }
-  }
 
-  renderList();
-</script>
+    async function handlePasteClick() {
+      // Try native Android clipboard bridge if present, then Clipboard API, then Modal
+      try {
+        if (window.AndroidBridge && typeof window.AndroidBridge.getClipboard === "function") {
+          const nativeText = window.AndroidBridge.getClipboard();
+          if (nativeText && applyConfig(nativeText)) return;
+        }
+        if (navigator.clipboard && navigator.clipboard.readText) {
+          const text = await navigator.clipboard.readText();
+          if (text && applyConfig(text)) return;
+        }
+      } catch (e) {
+        // Blocked in WebView — open fallback paste modal
+      }
+      document.getElementById("configInput").value = "";
+      document.getElementById("pasteModal").classList.add("open");
+      setTimeout(() => document.getElementById("configInput").focus(), 100);
+    }
+
+    function closeModal() {
+      document.getElementById("pasteModal").classList.remove("open");
+    }
+
+    function saveFromModal() {
+      const val = document.getElementById("configInput").value;
+      if (applyConfig(val)) closeModal();
+    }
+
+    function clearConfig() {
+      activeConfig = "";
+      localStorage.removeItem(STORAGE_KEY);
+      if (connected) toggleVpn();
+      renderConfig();
+      showToast("Config cleared");
+    }
+
+    function toggleVpn() {
+      if (!connected && !parseVless(activeConfig)) {
+        showToast("Paste a vless:// config first");
+        handlePasteClick();
+        return;
+      }
+      connected = !connected;
+      const ring = document.getElementById("powerRing");
+      const label = document.getElementById("powerLabel");
+      const status = document.getElementById("statusText");
+
+      ring.classList.toggle("connected", connected);
+      status.classList.toggle("connected", connected);
+
+      if (connected) {
+        label.textContent = "Disconnect";
+        status.textContent = "Connected • Encrypted";
+        if (window.AndroidBridge && typeof window.AndroidBridge.startVpn === "function") {
+          window.AndroidBridge.startVpn(activeConfig);
+        }
+        showToast("VPN Connected");
+      } else {
+        label.textContent = "Connect";
+        status.textContent = "Not Connected";
+        if (window.AndroidBridge && typeof window.AndroidBridge.stopVpn === "function") {
+          window.AndroidBridge.stopVpn();
+        }
+        showToast("VPN Disconnected");
+      }
+    }
+
+    renderConfig();
+  </script>
 </body>
 </html>
